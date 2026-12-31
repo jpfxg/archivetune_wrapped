@@ -1,0 +1,2459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARCHIVETUNE — Wrapped Grunge Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=Inter:wght@400;500;600;700;800;900&family=Oswald:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0c0e;
+      --panel: #141418;
+      --panel-2: #1b1b21;
+      --line: #2a2a33;
+      --ink: #ece6da;
+      --muted: #98938b;
+      --accent: #e0433e;
+      --ok: #9ee37d;
+      --warn: #f0c96e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(224, 67, 62, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 85%, rgba(203, 245, 66, 0.05), transparent 40%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
+      padding: 20px;
+    }
+    .app {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(300px, 440px) 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+    }
+    .preview-col {
+      position: sticky;
+      top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (max-width: 920px) {
+      .preview-col { position: static; }
+    }
+    .poster-shell {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+    }
+    .poster-frame {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #111113;
+      border: 1px solid #26262e;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    details.panel {
+      padding: 0;
+      gap: 0;
+      overflow: hidden;
+    }
+    details.panel summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "Space Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+      user-select: none;
+      background: rgba(255, 255, 255, 0.015);
+    }
+    details.panel summary::-webkit-details-marker { display: none; }
+    details.panel summary::after {
+      content: "+";
+      font-size: 16px;
+      color: var(--accent);
+      line-height: 1;
+    }
+    details.panel[open] summary::after { content: "−"; }
+    details.panel[open] summary {
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-body {
+      padding: 16px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .brand-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-head h1 {
+      font-family: "Syne", sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .brand-head h1 span { color: var(--accent); }
+    .brand-head small {
+      font-family: "Space Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .dropzone {
+      border: 1.5px dashed #3d3d4a;
+      background: var(--panel-2);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: center;
+    }
+    .dropzone:hover, .dropzone.drag {
+      border-color: var(--accent);
+      background: #201c1f;
+    }
+    .dropzone strong {
+      font-size: 13.5px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .dropzone span {
+      font-family: "Space Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    input[type="file"] { display: none; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+    }
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .row, .row-3, .row-4 { grid-template-columns: 1fr; }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-family: "Space Mono", monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .field label .val-pill {
+      color: var(--ink);
+      font-weight: 700;
+    }
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 13px;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+    select:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .color-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 9px;
+      cursor: pointer;
+    }
+    .color-chip input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 6px;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .color-chip input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    .color-chip input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 5px;
+    }
+    .color-chip span {
+      font-family: "Space Mono", monospace;
+      font-size: 11px;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--ink);
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-family: "Space Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+    .btn:hover { border-color: #555566; background: #23232b; }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 13px;
+    }
+    .btn.primary:hover { background: #ec514c; border-color: #ec514c; }
+    .btn.ghost {
+      width: 100%;
+      background: transparent;
+      color: var(--muted);
+    }
+    .btn.ghost:hover { color: var(--ink); }
+
+    .status {
+      font-family: "Space Mono", monospace;
+      font-size: 11.5px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #101014;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    .status.ok { border-color: rgba(158, 227, 125, 0.4); color: var(--ok); }
+    .status.warn { border-color: rgba(240, 201, 110, 0.45); color: var(--warn); }
+
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+    .diag-box {
+      background: #101014;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .diag-box span {
+      font-family: "Space Mono", monospace;
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .diag-box strong {
+      font-family: "Syne", sans-serif;
+      font-size: 17px;
+      color: var(--ink);
+    }
+    .diag-box small {
+      font-family: "Space Mono", monospace;
+      font-size: 10px;
+      color: var(--ok);
+    }
+    .diag-note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .diag-note code {
+      font-family: "Space Mono", monospace;
+      color: var(--ink);
+      background: #22222a;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .toggle-grid { grid-template-columns: 1fr; }
+    }
+    .toggle-field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-field span.lbl {
+      font-family: "Space Mono", monospace;
+      font-size: 10.5px;
+      color: var(--ink);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #2e2e38;
+      border-radius: 999px;
+      transition: background 0.18s;
+      border: 1px solid #3f3f4d;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      top: 3px;
+      background: var(--ink);
+      border-radius: 50%;
+      transition: transform 0.18s;
+    }
+    .switch input:checked + .slider {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="preview-col">
+      <div class="poster-shell">
+        <div class="poster-frame">
+          <canvas id="posterCanvas" width="1080" height="1920"></canvas>
+        </div>
+      </div>
+      <button class="btn primary" id="downloadBtn">Descargar PNG (1080 × 1920)</button>
+      <button class="btn ghost" id="resetStyleBtn" type="button">Restablecer diseño por defecto</button>
+    </section>
+
+    <section class="controls-col">
+      <!-- 1. ARCHIVO -->
+      <div class="panel">
+        <div class="brand-head">
+          <h1>ARCHIVETUNE<span>/</span><span id="brandYearTag" style="color:var(--ink)">2026</span></h1>
+          <small>Alt-Grunge Poster Studio</small>
+        </div>
+        <p class="subtitle">
+          Sube tu <strong>.backup</strong>, <strong>song.db</strong> o <strong>wrapped.json</strong> y personaliza colores, tipografías, pesos, tamaños, márgenes y texturas en tiempo real.
+        </p>
+
+        <label class="dropzone" id="dropzone">
+          <strong>Subir .backup / song.db / wrapped.json</strong>
+          <span>Haz clic o arrastra tu archivo aquí</span>
+          <input type="file" id="backupInput" accept=".backup,.zip,.db,.sqlite,.sqlite3,.json" />
+        </label>
+
+        <div class="status warn" id="statusBox">
+          Esperando archivo .backup, song.db o wrapped.json…
+        </div>
+      </div>
+
+      <!-- 2. DATOS Y MINUTOS -->
+      <details class="panel" open>
+        <summary>// 01 · Datos, año y cálculo de minutos</summary>
+        <div class="panel-body">
+          <div class="row">
+            <div class="field">
+              <label for="yearFilter">Año / Periodo <span class="val-pill" id="yearCountPill">Auto</span></label>
+              <select id="yearFilter">
+                <option value="all" selected>Todo el historial (ALL)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="timeMode">Fuente (modo histórico) <span class="val-pill" id="timeModeHint">Activa</span></label>
+              <select id="timeMode">
+                <option value="reconciled" selected>Reconciliado (song + event — Recomendado)</option>
+                <option value="event_all">Tabla event (Todo el historial)</option>
+                <option value="song_only">Tabla song (totalPlayTime original)</option>
+                <option value="playcount">Tabla playCount × duración (si existe)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="manualMinutes">Override manual de minutos</label>
+              <input type="number" id="manualMinutes" min="0" placeholder="Auto desde DB" />
+            </div>
+            <div class="field">
+              <label for="sigYearInput">Año en firma (ARCHIVETUNE/…)</label>
+              <input type="text" id="sigYearInput" maxlength="10" placeholder="Auto (2026 / 2027 / ALL)" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="posterLang">Idioma del póster</label>
+              <select id="posterLang">
+                <option value="es" selected>Español</option>
+                <option value="en">English (Inglés)</option>
+                <option value="ar">العربية (Árabe)</option>
+                <option value="eo">Esperanto</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="genreInput">Top Genre (auto-detectado, editable)</label>
+              <input type="text" id="genreInput" placeholder="Se detecta al cargar el archivo…" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field" style="grid-column: 1 / -1;">
+              <label>Carátula Artista #1</label>
+              <div class="btn-row">
+                <label class="btn" style="flex:1;">
+                  Subir imagen
+                  <input type="file" id="coverInput" accept="image/*" />
+                </label>
+                <button class="btn" id="clearCoverBtn" type="button">Usar carátula DB</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="diag-grid">
+            <div class="diag-box">
+              <span id="diagActiveLabel">Reconciliado</span>
+              <strong id="diagReconciled">—</strong>
+              <small id="diagDiff">Sin DB cargada</small>
+            </div>
+            <div class="diag-box">
+              <span>Tabla event</span>
+              <strong id="diagEvent">—</strong>
+              <small id="diagYears">Años: —</small>
+            </div>
+            <div class="diag-box">
+              <span>Tabla song</span>
+              <strong id="diagSong">—</strong>
+              <small id="diagOrphans">Huérfanos: —</small>
+            </div>
+          </div>
+          <p class="diag-note" id="diagNote">
+            Al cargar tu <code>.backup</code> se detectarán automáticamente los años en la tabla <code>event</code> (del 1 ene al 31 dic) para ver cada año por separado o todo el historial.
+          </p>
+        </div>
+      </details>
+
+      <!-- 3. COLORES Y ESTÉTICA -->
+      <details class="panel" open>
+        <summary>// 02 · Colores, textura y detalles</summary>
+        <div class="panel-body">
+          <div class="row">
+            <div class="field">
+              <label for="paletteSelect">Paleta rápida</label>
+              <select id="paletteSelect">
+                <option value="noir" selected>Noir Coral (Negro + Hueso + Coral)</option>
+                <option value="obsidian">Zine Obsidian (Carbón + Hueso + Carmesí)</option>
+                <option value="xerox">Xerox Paper (Papel + Tinta + Bermellón)</option>
+                <option value="acid">Acid Tape (Negro Mate + Crema + Lima)</option>
+                <option value="cobalt">Indie Cobalt (Azul Profundo + Crema + Cian)</option>
+                <option value="custom">Personalizada (Manual)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="coverStyleSelect">Tratamiento de carátula</label>
+              <select id="coverStyleSelect">
+                <option value="editorial" selected>Color Editorial + Grano 35mm</option>
+                <option value="bw">Xerox Alto Contraste (B&amp;N)</option>
+                <option value="duotone">Duotono Grunge</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-4">
+            <div class="field">
+              <label>Fondo</label>
+              <label class="color-chip">
+                <input type="color" id="colorBg" value="#000000" />
+                <span id="hexBg">#000000</span>
+              </label>
+            </div>
+            <div class="field">
+              <label>Texto</label>
+              <label class="color-chip">
+                <input type="color" id="colorInk" value="#ede7db" />
+                <span id="hexInk">#EDE7DB</span>
+              </label>
+            </div>
+            <div class="field">
+              <label>Secundario</label>
+              <label class="color-chip">
+                <input type="color" id="colorMuted" value="#9a948a" />
+                <span id="hexMuted">#9A948A</span>
+              </label>
+            </div>
+            <div class="field">
+              <label>Acento</label>
+              <label class="color-chip">
+                <input type="color" id="colorAccent" value="#ed5564" />
+                <span id="hexAccent">#ED5564</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="grainRange">Textura / grano 35mm <span class="val-pill" id="grainVal">100%</span></label>
+              <input type="range" id="grainRange" min="0" max="100" value="100" />
+            </div>
+            <div class="field">
+              <label for="shadowOffsetRange">Sombra desplazada foto <span class="val-pill" id="shadowOffsetVal">28px</span></label>
+              <input type="range" id="shadowOffsetRange" min="0" max="36" value="28" />
+            </div>
+          </div>
+
+          <div class="toggle-grid">
+            <label class="toggle-field" for="showLinesToggle">
+              <span class="lbl">Líneas entre boxes</span>
+              <span class="switch">
+                <input type="checkbox" id="showLinesToggle" />
+                <span class="slider"></span>
+              </span>
+            </label>
+            <label class="toggle-field" for="showHalftoneToggle">
+              <span class="lbl">Textura halftone</span>
+              <span class="switch">
+                <input type="checkbox" id="showHalftoneToggle" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+            <label class="toggle-field" for="showBadgeToggle">
+              <span class="lbl">Badge NO.01 en foto</span>
+              <span class="switch">
+                <input type="checkbox" id="showBadgeToggle" />
+                <span class="slider"></span>
+              </span>
+            </label>
+            <label class="toggle-field" for="showMetaToggle">
+              <span class="lbl">Header + código barras</span>
+              <span class="switch">
+                <input type="checkbox" id="showMetaToggle" />
+                <span class="slider"></span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <!-- 4. TIPOGRAFÍA Y PESOS -->
+      <details class="panel" open>
+        <summary>// 03 · Tipografía, tamaños y pesos</summary>
+        <div class="panel-body">
+          <div class="row-3">
+            <div class="field">
+              <label for="fontPreset">Familia tipográfica</label>
+              <select id="fontPreset">
+                <option value="grunge" selected>Alt-Grunge (Syne + Space)</option>
+                <option value="zine">Zine Condensed (Oswald + Inter)</option>
+                <option value="mono">Terminal Brutal (Space Mono)</option>
+                <option value="minimal">Modern Minimal (Inter)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="listWeight">Peso listas Top 5</label>
+              <select id="listWeight">
+                <option value="400">Regular (400)</option>
+                <option value="500">Medium (500)</option>
+                <option value="600">SemiBold (600)</option>
+                <option value="700" selected>Bold (700)</option>
+                <option value="800">ExtraBold (800)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="statWeight">Peso minutos / género</label>
+              <select id="statWeight">
+                <option value="500">Medium (500)</option>
+                <option value="600">SemiBold (600)</option>
+                <option value="700">Bold (700)</option>
+                <option value="800" selected>ExtraBold (800)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="listFontSize">Tamaño listas Top 5 <span class="val-pill" id="listFontSizeVal">36px</span></label>
+              <input type="range" id="listFontSize" min="18" max="44" value="36" />
+            </div>
+            <div class="field">
+              <label for="labelFontSize">Tamaño etiquetas/títulos <span class="val-pill" id="labelFontSizeVal">28px</span></label>
+              <input type="range" id="labelFontSize" min="14" max="34" value="28" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="minFontScale">Tamaño minutos <span class="val-pill" id="minFontScaleVal">135%</span></label>
+              <input type="range" id="minFontScale" min="60" max="150" value="135" />
+            </div>
+            <div class="field">
+              <label for="genreFontScale">Tamaño Top Genre <span class="val-pill" id="genreFontScaleVal">100%</span></label>
+              <input type="range" id="genreFontScale" min="60" max="150" value="100" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="sigFontSize">Tamaño firma ARCHIVETUNE <span class="val-pill" id="sigFontSizeVal">41px</span></label>
+              <input type="range" id="sigFontSize" min="20" max="52" value="41" />
+            </div>
+            <div class="field">
+              <label for="labelWeight">Peso etiquetas y firma</label>
+              <select id="labelWeight">
+                <option value="400">Regular (400)</option>
+                <option value="700" selected>Bold (700)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 5. TAMAÑOS Y MÁRGENES -->
+      <details class="panel">
+        <summary>// 04 · Dimensiones de foto y márgenes</summary>
+        <div class="panel-body">
+          <div class="row">
+            <div class="field">
+              <label for="coverSizeRange">Tamaño foto 1:1 <span class="val-pill" id="coverSizeVal">700px</span></label>
+              <input type="range" id="coverSizeRange" min="360" max="760" step="4" value="700" />
+            </div>
+            <div class="field">
+              <label for="coverTopRange">Margen superior foto <span class="val-pill" id="coverTopVal">100px</span></label>
+              <input type="range" id="coverTopRange" min="60" max="220" step="2" value="100" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="coverGapRange">Margen foto ↔ contenido <span class="val-pill" id="coverGapVal">100px</span></label>
+              <input type="range" id="coverGapRange" min="40" max="200" step="2" value="100" />
+            </div>
+            <div class="field">
+              <label for="outerMarginRange">Márgenes laterales <span class="val-pill" id="outerMarginVal">70px</span></label>
+              <input type="range" id="outerMarginRange" min="44" max="150" step="2" value="70" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="colGapRange">Separación columnas <span class="val-pill" id="colGapVal">50px</span></label>
+              <input type="range" id="colGapRange" min="24" max="120" step="2" value="50" />
+            </div>
+            <div class="field">
+              <label for="footerPadRange">Margen inferior <span class="val-pill" id="footerPadVal">48px</span></label>
+              <input type="range" id="footerPadRange" min="30" max="130" step="2" value="48" />
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+  <script>
+    const PALETTE_PRESETS = {
+      noir:     { bg: "#000000", ink: "#ede7db", muted: "#9a948a", accent: "#ed5564" },
+      obsidian: { bg: "#101013", ink: "#ede7db", muted: "#9a948a", accent: "#e0433e" },
+      xerox:    { bg: "#e9e3d5", ink: "#141416", muted: "#5b574f", accent: "#d6362b" },
+      acid:     { bg: "#0e110f", ink: "#f1efe6", muted: "#8f9890", accent: "#cbf542" },
+      cobalt:   { bg: "#0d1321", ink: "#f0ebd8", muted: "#8a99b5", accent: "#38bdf8" }
+    };
+
+    const FONT_PRESETS = {
+      grunge:  { display: "'Syne', 'Space Grotesk', 'Cairo', sans-serif", body: "'Space Grotesk', 'Cairo', sans-serif", mono: "'Space Mono', 'Cairo', monospace" },
+      zine:    { display: "'Oswald', 'Cairo', sans-serif",                body: "'Inter', 'Cairo', sans-serif",         mono: "'Space Mono', 'Cairo', monospace" },
+      mono:    { display: "'Space Mono', 'Cairo', monospace",             body: "'Space Mono', 'Cairo', monospace",     mono: "'Space Mono', 'Cairo', monospace" },
+      minimal: { display: "'Inter', 'Cairo', sans-serif",                 body: "'Inter', 'Cairo', sans-serif",         mono: "'Inter', 'Cairo', sans-serif" }
+    };
+
+    const POSTER_I18N = {
+      es: {
+        rtl: false,
+        locale: "es-CO",
+        headerLeft: "WRAPPED // ARCHIVO AUDIO",
+        headerRight: "LADO A · 33 RPM",
+        topArtists: "TOP 5 ARTISTAS",
+        topSongs: "TOP 5 CANCIONES",
+        minutesListened: "MINUTOS ESCUCHADOS",
+        topGenre: "TOP GÉNERO",
+        hoursText: hrs => `≈ ${hrs} HRS DE REPRODUCCIÓN`,
+        waitingFile: "ESPERANDO ARCHIVO",
+        uploadPlaceholder: "SUBE TU .BACKUP O CARÁTULA",
+        badgePrefix: "NO.01",
+        defaultGenre: "Alternativo"
+      },
+      en: {
+        rtl: false,
+        locale: "en-US",
+        headerLeft: "WRAPPED // AUDIO ARCHIVE",
+        headerRight: "SIDE A · 33 RPM",
+        topArtists: "TOP 5 ARTISTS",
+        topSongs: "TOP 5 SONGS",
+        minutesListened: "MINUTES LISTENED",
+        topGenre: "TOP GENRE",
+        hoursText: hrs => `≈ ${hrs} HRS OF LISTENING`,
+        waitingFile: "WAITING FOR FILE",
+        uploadPlaceholder: "UPLOAD .BACKUP OR COVER",
+        badgePrefix: "NO.01",
+        defaultGenre: "Alternative"
+      },
+      ar: {
+        rtl: true,
+        locale: "en-US",
+        headerLeft: "ملخص // أرشيف الصوت",
+        headerRight: "الوجه أ · 33 دورة",
+        topArtists: "أكثر 5 فنانين",
+        topSongs: "أكثر 5 أغانٍ",
+        minutesListened: "دقائق الاستماع",
+        topGenre: "النوع المفضل",
+        hoursText: hrs => `≈ ${hrs} ساعة استماع`,
+        waitingFile: "بانتظار الملف",
+        uploadPlaceholder: "ارفع ملف النسخة أو الغلاف",
+        badgePrefix: "رقم 01",
+        defaultGenre: "بديل"
+      },
+      eo: {
+        rtl: false,
+        locale: "eo",
+        headerLeft: "RESUMO // SONARKIVO",
+        headerRight: "FLANKO A · 33 RPM",
+        topArtists: "TOP 5 ARTISTOJ",
+        topSongs: "TOP 5 KANTOJ",
+        minutesListened: "MINUTOJ AŬSKULTITAJ",
+        topGenre: "ĈEFA ĜENRO",
+        hoursText: hrs => `≈ ${hrs} HOROJ DA AŬSKULTADO`,
+        waitingFile: "ATENDANTE DOSIERON",
+        uploadPlaceholder: "ALŜUTU .BACKUP AŬ KOVERTON",
+        badgePrefix: "N-RO 01",
+        defaultGenre: "Alternativa"
+      }
+    };
+
+    const GENRE_I18N = {
+      shoegaze:    { es: "Shoegaze / Dream Pop", en: "Shoegaze / Dream Pop", ar: "شوغيز / دريم بوب", eo: "Ŝugazo / Revpopo" },
+      alt_rock:    { es: "Rock Alternativo",     en: "Alternative Rock",     ar: "روك بديل",         eo: "Alternativa Roko" },
+      hip_hop:     { es: "Hip-Hop / Rap",        en: "Hip-Hop / Rap",        ar: "هيب هوب / راب",    eo: "Hiphopo / Repo" },
+      indie_folk:  { es: "Indie / Folk",         en: "Indie / Folk",         ar: "إندي / فولك",      eo: "Sendependa / Folko" },
+      electronic:  { es: "Electrónica",          en: "Electronic",           ar: "إلكترونيك",        eo: "Elektronika" },
+      pop_rnb:     { es: "Pop / R&B",            en: "Pop / R&B",            ar: "بوب / آر أند بي",  eo: "Popmuziko / R&B" },
+      jazz_soul:   { es: "Jazz / Soul",          en: "Jazz / Soul",          ar: "جاز / سول",        eo: "Ĵazo / Soulo" },
+      metal_punk:  { es: "Metal / Punk",         en: "Metal / Punk",         ar: "ميتال / بانك",     eo: "Metalo / Punko" },
+      alternative: { es: "Alternativo",          en: "Alternative",          ar: "موسيقى بديلة",     eo: "Alternativa" }
+    };
+
+    const DEFAULTS = {
+      posterLang: "es",
+      palette: "noir",
+      coverStyle: "editorial",
+      colorBg: "#000000",
+      colorInk: "#ede7db",
+      colorMuted: "#9a948a",
+      colorAccent: "#ed5564",
+      grain: 100,
+      shadowOffset: 28,
+      showLines: false,
+      showHalftone: true,
+      showBadge: false,
+      showMeta: false,
+      fontPreset: "grunge",
+      listWeight: "700",
+      statWeight: "800",
+      labelWeight: "700",
+      listFontSize: 36,
+      labelFontSize: 28,
+      minFontScale: 135,
+      genreFontScale: 100,
+      sigFontSize: 41,
+      coverSize: 700,
+      coverTop: 100,
+      coverGap: 100,
+      outerMargin: 70,
+      colGap: 50,
+      footerPad: 48
+    };
+
+    const $ = id => document.getElementById(id);
+    const canvas = $("posterCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const els = {
+      statusBox: $("statusBox"),
+      brandYearTag: $("brandYearTag"),
+      yearFilter: $("yearFilter"),
+      yearCountPill: $("yearCountPill"),
+      timeMode: $("timeMode"),
+      timeModeHint: $("timeModeHint"),
+      manualMinutes: $("manualMinutes"),
+      sigYearInput: $("sigYearInput"),
+      posterLang: $("posterLang"),
+      genreInput: $("genreInput"),
+      paletteSelect: $("paletteSelect"),
+      coverStyleSelect: $("coverStyleSelect"),
+      colorBg: $("colorBg"),
+      colorInk: $("colorInk"),
+      colorMuted: $("colorMuted"),
+      colorAccent: $("colorAccent"),
+      hexBg: $("hexBg"),
+      hexInk: $("hexInk"),
+      hexMuted: $("hexMuted"),
+      hexAccent: $("hexAccent"),
+      grainRange: $("grainRange"),
+      grainVal: $("grainVal"),
+      shadowOffsetRange: $("shadowOffsetRange"),
+      shadowOffsetVal: $("shadowOffsetVal"),
+      showLinesToggle: $("showLinesToggle"),
+      showHalftoneToggle: $("showHalftoneToggle"),
+      showBadgeToggle: $("showBadgeToggle"),
+      showMetaToggle: $("showMetaToggle"),
+      fontPreset: $("fontPreset"),
+      listWeight: $("listWeight"),
+      statWeight: $("statWeight"),
+      labelWeight: $("labelWeight"),
+      listFontSize: $("listFontSize"),
+      listFontSizeVal: $("listFontSizeVal"),
+      labelFontSize: $("labelFontSize"),
+      labelFontSizeVal: $("labelFontSizeVal"),
+      minFontScale: $("minFontScale"),
+      minFontScaleVal: $("minFontScaleVal"),
+      genreFontScale: $("genreFontScale"),
+      genreFontScaleVal: $("genreFontScaleVal"),
+      sigFontSize: $("sigFontSize"),
+      sigFontSizeVal: $("sigFontSizeVal"),
+      coverSizeRange: $("coverSizeRange"),
+      coverSizeVal: $("coverSizeVal"),
+      coverTopRange: $("coverTopRange"),
+      coverTopVal: $("coverTopVal"),
+      coverGapRange: $("coverGapRange"),
+      coverGapVal: $("coverGapVal"),
+      outerMarginRange: $("outerMarginRange"),
+      outerMarginVal: $("outerMarginVal"),
+      colGapRange: $("colGapRange"),
+      colGapVal: $("colGapVal"),
+      footerPadRange: $("footerPadRange"),
+      footerPadVal: $("footerPadVal")
+    };
+
+    let SQL = null;
+    let manualCoverImg = null;
+    let dbCoverImg = null;
+    let parsedBundle = null;
+    let genreManuallyEdited = false;
+
+    function hexToRgb(hex) {
+      const clean = String(hex || "#000000").replace("#", "").trim();
+      const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean.padEnd(6, "0");
+      return [
+        parseInt(full.slice(0, 2), 16) || 0,
+        parseInt(full.slice(2, 4), 16) || 0,
+        parseInt(full.slice(4, 6), 16) || 0
+      ];
+    }
+
+    function rgba(hex, alpha) {
+      const [r, g, b] = hexToRgb(hex);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function isLightColor(hex) {
+      const [r, g, b] = hexToRgb(hex);
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 145;
+    }
+
+    function buildActivePalette() {
+      const bg = els.colorBg.value;
+      const ink = els.colorInk.value;
+      const muted = els.colorMuted.value;
+      const accent = els.colorAccent.value;
+      const light = isLightColor(bg);
+      const [br, bgc, bb] = hexToRgb(bg);
+      const bg2 = light
+        ? `rgb(${Math.max(0, br - 14)}, ${Math.max(0, bgc - 14)}, ${Math.max(0, bb - 14)})`
+        : `rgb(${Math.min(255, br + 12)}, ${Math.min(255, bgc + 12)}, ${Math.min(255, bb + 14)})`;
+
+      return {
+        bg,
+        bg2,
+        ink,
+        muted,
+        accent,
+        isLight: light,
+        line: rgba(ink, 0.22),
+        lineStrong: rgba(ink, light ? 0.72 : 0.62),
+        tape: light ? rgba(ink, 0.16) : rgba(ink, 0.22),
+        duoDark: light ? hexToRgb(ink) : hexToRgb(bg),
+        duoLight: light ? hexToRgb(bg) : hexToRgb(ink),
+        duoMid: hexToRgb(accent)
+      };
+    }
+
+    function syncControlLabels() {
+      els.hexBg.textContent = els.colorBg.value.toUpperCase();
+      els.hexInk.textContent = els.colorInk.value.toUpperCase();
+      els.hexMuted.textContent = els.colorMuted.value.toUpperCase();
+      els.hexAccent.textContent = els.colorAccent.value.toUpperCase();
+      els.grainVal.textContent = `${els.grainRange.value}%`;
+      els.shadowOffsetVal.textContent = `${els.shadowOffsetRange.value}px`;
+      els.listFontSizeVal.textContent = `${els.listFontSize.value}px`;
+      els.labelFontSizeVal.textContent = `${els.labelFontSize.value}px`;
+      els.minFontScaleVal.textContent = `${els.minFontScale.value}%`;
+      els.genreFontScaleVal.textContent = `${els.genreFontScale.value}%`;
+      els.sigFontSizeVal.textContent = `${els.sigFontSize.value}px`;
+      els.coverSizeVal.textContent = `${els.coverSizeRange.value}px`;
+      els.coverTopVal.textContent = `${els.coverTopRange.value}px`;
+      els.coverGapVal.textContent = `${els.coverGapRange.value}px`;
+      els.outerMarginVal.textContent = `${els.outerMarginRange.value}px`;
+      els.colGapVal.textContent = `${els.colGapRange.value}px`;
+      els.footerPadVal.textContent = `${els.footerPadRange.value}px`;
+    }
+
+    function setStatus(msg, cls = "") {
+      els.statusBox.textContent = msg;
+      els.statusBox.className = "status" + (cls ? " " + cls : "");
+    }
+
+    function fixMojibake(val) {
+      if (typeof val !== "string" || !val) return val || "";
+      if (!/[ÃÂâð]/.test(val)) return val;
+      try { return decodeURIComponent(escape(val)); } catch (_) {}
+      try {
+        const bytes = Uint8Array.from(val, ch => ch.charCodeAt(0) & 0xff);
+        return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      } catch (_) {
+        return val;
+      }
+    }
+
+    function upgradeThumbUrl(url) {
+      if (!url || typeof url !== "string") return "";
+      return url.replace(/=w\d+-h\d+/i, "=w1080-h1080");
+    }
+
+    function loadImageSafe(url) {
+      return new Promise(resolve => {
+        if (!url) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        const timer = setTimeout(() => resolve(null), 6000);
+        img.onload = () => { clearTimeout(timer); resolve(img); };
+        img.onerror = () => { clearTimeout(timer); resolve(null); };
+        img.src = url;
+      });
+    }
+
+    function inferTopGenreKey(artists, songs) {
+      const rules = [
+        {
+          key: "shoegaze",
+          re: /(my bloody valentine|slowdive|cocteau|pia fraus|cisne elocuente|loveless|shoegaze|dream pop|lush|ride|beach house|alvvays|mazzy star)/i
+        },
+        {
+          key: "alt_rock",
+          re: /(serú girán|seru giran|spinetta|charly|soda stereo|gustavo cerati|cerati|enjambre|zoé|zoe|pánico|panico|voz propia|mutandina|san pedro bonfim|honey pot|angine de poitrine|radiohead|nirvana|smiths|cure|strokes|arctic monkeys|pixies|sonic youth|café tacvba|babasónicos|bajo fondo|invisible|pescado rabioso|almendra|sui generis|queen|david bowie|pink floyd|rock)/i
+        },
+        {
+          key: "hip_hop",
+          re: /(mf doom|madvillain|viktor vaughn|king geedorah|alcolirykoz|doble porción|canserbero|nas|kendrick|kanye|tyler|wu-tang|j dilla|nujabes|griselda|westside gunn|freddie gibbs|outkast|rap|hip-hop|hip hop|boom bap)/i
+        },
+        {
+          key: "indie_folk",
+          re: /(gustavo pena|el príncipe|el principe|piero|rupatrupa|silvio rodríguez|natalia lafourcade|jorge drexler|devendra|elliott smith|nick drake|sufjan|mac demarco|mitski|clairo|phoebe bridgers|fiona apple|indie|folk)/i
+        },
+        {
+          key: "electronic",
+          re: /(daft punk|aphex twin|boards of canada|air|moon safari|massive attack|portishead|björk|bjork|four tet|burial|kraftwerk|synth|house|techno|ambient|electronic)/i
+        },
+        {
+          key: "pop_rnb",
+          re: /(frank ocean|sza|the weeknd|dua lipa|olivia rodrigo|billie eilish|lana del rey|charli xcx|rosalía|kali uchis|pop|r&b)/i
+        },
+        {
+          key: "jazz_soul",
+          re: /(miles davis|john coltrane|bill evans|chet baker|nina simone|marvin gaye|stevie wonder|erykah badu|kamasi|jazz|soul|bossa)/i
+        },
+        {
+          key: "metal_punk",
+          re: /(deftones|tool|metallica|black sabbath|system of a down|megadeth|iron maiden|ramones|clash|misfits|joy division|post-punk|metal|punk)/i
+        }
+      ];
+
+      const scores = new Map();
+      const addText = (text, weight) => {
+        if (!text) return;
+        for (const r of rules) {
+          if (r.re.test(text)) scores.set(r.key, (scores.get(r.key) || 0) + weight);
+        }
+      };
+
+      artists.forEach((a, idx) => addText(a.name, (a.ms > 0 ? a.ms : (20 - idx) * 100000) * 1.4));
+      songs.forEach((s, idx) => addText(`${s.title} ${s.albumName || ""} ${s.artist || ""}`, (s.ms > 0 ? s.ms : (20 - idx) * 60000) * 0.8));
+
+      if (!scores.size) return "alternative";
+      return [...scores.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    }
+
+    function getLocalizedGenre(genreKey, lang) {
+      const entry = GENRE_I18N[genreKey] || GENRE_I18N.alternative;
+      return entry[lang] || entry.es;
+    }
+
+    function getActiveLangPack() {
+      return POSTER_I18N[els.posterLang.value] || POSTER_I18N.es;
+    }
+
+    function querySafe(db, sql) {
+      try {
+        const st = db.prepare(sql);
+        const rows = [];
+        while (st.step()) rows.push(st.getAsObject());
+        st.free();
+        return rows;
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function hasTable(db, name) {
+      return querySafe(db, `SELECT name FROM sqlite_master WHERE type='table' AND lower(name)=lower('${name}')`).length > 0;
+    }
+
+    function getTableCols(db, table) {
+      return querySafe(db, `PRAGMA table_info("${table}")`).map(r => String(r.name));
+    }
+
+    function hasCol(cols, col) {
+      return cols.some(c => c.toLowerCase() === col.toLowerCase());
+    }
+
+    async function extractDbAndCovers(file) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const embeddedCovers = [];
+
+      const headText = new TextDecoder().decode(buf.slice(0, 32)).trim();
+      if (file.name.toLowerCase().endsWith(".json") || headText.startsWith("{")) {
+        const json = JSON.parse(new TextDecoder("utf-8").decode(buf));
+        return { kind: "json", json, embeddedCovers };
+      }
+
+      if (new TextDecoder().decode(buf.slice(0, 15)) === "SQLite format 3") {
+        return { kind: "sqlite", dbBytes: buf, embeddedCovers };
+      }
+
+      const zip = await JSZip.loadAsync(buf);
+      const names = Object.keys(zip.files).filter(k => !zip.files[k].dir);
+      const dbEntry =
+        names.find(k => /(^|\/)song\.db$/i.test(k)) ||
+        names.find(k => /\.(db|sqlite|sqlite3)$/i.test(k));
+      if (!dbEntry) throw new Error("No se encontró song.db dentro del archivo .backup.");
+      const dbBytes = await zip.file(dbEntry).async("uint8array");
+
+      const imgEntries = names.filter(k => /\.(png|jpg|jpeg|webp)$/i.test(k)).slice(0, 10);
+      for (const k of imgEntries) {
+        try {
+          const blob = await zip.file(k).async("blob");
+          const url = URL.createObjectURL(blob);
+          const img = await loadImageSafe(url);
+          if (img) embeddedCovers.push({ url, img, name: k });
+        } catch (_) {}
+      }
+      return { kind: "sqlite", dbBytes, embeddedCovers };
+    }
+
+    function extractYearFromTimestamp(ts) {
+      if (ts === null || ts === undefined || ts === "") return null;
+      const num = Number(ts);
+      let dateObj = null;
+      if (Number.isFinite(num) && num > 0) {
+        const ms = num > 1e11 ? num : num * 1000;
+        dateObj = new Date(ms);
+      } else if (typeof ts === "string") {
+        dateObj = new Date(ts);
+      }
+      if (!dateObj || Number.isNaN(dateObj.getTime())) return null;
+      const year = dateObj.getFullYear();
+      return (year >= 2000 && year <= 2100) ? year : null;
+    }
+
+    function parseSqliteDatabase(db) {
+      const hasSong = hasTable(db, "song");
+      const hasEvent = hasTable(db, "event");
+      const hasArtist = hasTable(db, "artist");
+      const hasSongArtist = hasTable(db, "song_artist_map");
+      const playCountTable = hasTable(db, "playCount") ? "playCount" : (hasTable(db, "play_count") ? "play_count" : null);
+
+      const songCols = hasSong ? getTableCols(db, "song") : [];
+      const eventCols = hasEvent ? getTableCols(db, "event") : [];
+      const artistCols = hasArtist ? getTableCols(db, "artist") : [];
+
+      const hasSongMs = hasCol(songCols, "totalPlayTime");
+      const hasSongDuration = hasCol(songCols, "duration");
+      const hasSongThumb = hasCol(songCols, "thumbnailUrl");
+      const hasSongAlbum = hasCol(songCols, "albumName");
+      const hasEventPlayTime = hasCol(eventCols, "playTime");
+      const hasEventTimestamp = hasCol(eventCols, "timestamp");
+      const hasEventSongId = hasCol(eventCols, "songId");
+      const hasArtistThumb = hasCol(artistCols, "thumbnailUrl");
+
+      const songsMap = new Map();
+      let songOnlyTotalMs = 0;
+      if (hasSong) {
+        const rows = querySafe(db, `
+          SELECT
+            id,
+            title,
+            ${hasSongAlbum ? "albumName" : "''"} AS albumName,
+            ${hasSongDuration ? "duration" : "0"} AS duration,
+            ${hasSongMs ? "totalPlayTime" : "0"} AS totalPlayTime,
+            ${hasSongThumb ? "thumbnailUrl" : "''"} AS thumbnailUrl
+          FROM song
+        `);
+        for (const r of rows) {
+          const ms = Number(r.totalPlayTime || 0);
+          songOnlyTotalMs += ms;
+          songsMap.set(String(r.id), {
+            id: String(r.id),
+            title: fixMojibake(r.title) || "N/D",
+            albumName: fixMojibake(r.albumName) || "",
+            durationSec: Number(r.duration || 0),
+            songMs: ms,
+            eventAllMs: 0,
+            playCountMs: 0,
+            yearMs: new Map(),
+            thumb: r.thumbnailUrl || "",
+            artists: []
+          });
+        }
+      }
+
+      const artistsMap = new Map();
+      if (hasArtist) {
+        const aRows = querySafe(db, `SELECT id, name, ${hasArtistThumb ? "thumbnailUrl" : "''"} AS thumbnailUrl FROM artist`);
+        for (const a of aRows) {
+          artistsMap.set(String(a.id), {
+            id: String(a.id),
+            name: fixMojibake(a.name) || "N/D",
+            thumb: upgradeThumbUrl(a.thumbnailUrl || ""),
+            songMs: 0,
+            eventAllMs: 0,
+            reconciledMs: 0,
+            playCountMs: 0,
+            yearMs: new Map()
+          });
+        }
+      }
+      if (hasSongArtist) {
+        for (const m of querySafe(db, `SELECT songId, artistId FROM song_artist_map`)) {
+          const s = songsMap.get(String(m.songId));
+          const aid = String(m.artistId);
+          if (s && artistsMap.has(aid) && !s.artists.includes(aid)) s.artists.push(aid);
+        }
+      }
+
+      let eventAllTotalMs = 0;
+      let orphanEventMs = 0;
+      let orphanEventCount = 0;
+      let eventRowCount = 0;
+      const yearTotalsMs = new Map();
+      const yearEventCounts = new Map();
+      const yearOrphanMs = new Map();
+
+      if (hasEvent && hasEventPlayTime && hasEventSongId) {
+        const eRows = querySafe(db, `
+          SELECT songId, playTime, ${hasEventTimestamp ? "timestamp" : "0"} AS timestamp
+          FROM event
+          WHERE playTime > 0
+        `);
+        eventRowCount = eRows.length;
+
+        let playTimeScale = 1;
+        if (eRows.length > 5) {
+          const vals = eRows.map(r => Number(r.playTime || 0)).filter(v => v > 0).sort((a, b) => a - b);
+          const median = vals[Math.floor(vals.length / 2)] || 0;
+          if (median > 0 && median < 1000) playTimeScale = 1000;
+        }
+
+        for (const r of eRows) {
+          const sid = String(r.songId);
+          const ms = Number(r.playTime || 0) * playTimeScale;
+          const year = hasEventTimestamp ? extractYearFromTimestamp(r.timestamp) : null;
+
+          eventAllTotalMs += ms;
+          if (year !== null) {
+            yearTotalsMs.set(year, (yearTotalsMs.get(year) || 0) + ms);
+            yearEventCounts.set(year, (yearEventCounts.get(year) || 0) + 1);
+          }
+
+          const song = songsMap.get(sid);
+          if (song) {
+            song.eventAllMs += ms;
+            if (year !== null) {
+              song.yearMs.set(year, (song.yearMs.get(year) || 0) + ms);
+            }
+          } else {
+            orphanEventMs += ms;
+            orphanEventCount += 1;
+            if (year !== null) {
+              yearOrphanMs.set(year, (yearOrphanMs.get(year) || 0) + ms);
+            }
+          }
+        }
+      }
+
+      let playCountTotalMs = 0;
+      if (playCountTable) {
+        const pcCols = getTableCols(db, playCountTable);
+        const songCol = pcCols.find(c => /^(song|songId)$/i.test(c));
+        const countCol = pcCols.find(c => /^(count|playCount)$/i.test(c));
+        if (songCol && countCol) {
+          const pcRows = querySafe(db, `SELECT "${songCol}" AS sid, SUM("${countCol}") AS cnt FROM "${playCountTable}" GROUP BY "${songCol}"`);
+          for (const r of pcRows) {
+            const song = songsMap.get(String(r.sid));
+            const cnt = Number(r.cnt || 0);
+            if (song && cnt > 0) {
+              const durMs = (song.durationSec > 0 ? song.durationSec : 210) * 1000;
+              const ms = cnt * durMs;
+              song.playCountMs += ms;
+              playCountTotalMs += ms;
+            }
+          }
+        }
+      }
+
+      let reconciledTotalMs = orphanEventMs;
+      let recoveredFromEventMs = orphanEventMs;
+
+      for (const song of songsMap.values()) {
+        song.reconciledMs = Math.max(song.songMs, song.eventAllMs);
+        reconciledTotalMs += song.reconciledMs;
+        if (song.eventAllMs > song.songMs) recoveredFromEventMs += (song.eventAllMs - song.songMs);
+
+        for (const aid of song.artists) {
+          const a = artistsMap.get(aid);
+          if (!a) continue;
+          a.songMs += song.songMs;
+          a.eventAllMs += song.eventAllMs;
+          a.reconciledMs += song.reconciledMs;
+          a.playCountMs += song.playCountMs;
+          for (const [yr, yms] of song.yearMs.entries()) {
+            a.yearMs.set(yr, (a.yearMs.get(yr) || 0) + yms);
+          }
+        }
+      }
+
+      const buildView = (getArtistMs, getSongMs, totalMs, extra = {}) => {
+        const artists = [...artistsMap.values()]
+          .map(a => ({ name: a.name, thumb: a.thumb, ms: getArtistMs(a) || 0 }))
+          .filter(a => a.ms > 0)
+          .sort((a, b) => b.ms - a.ms)
+          .slice(0, 15);
+
+        const songs = [...songsMap.values()]
+          .map(s => ({
+            title: s.title,
+            albumName: s.albumName,
+            artist: s.artists.map(id => artistsMap.get(id)?.name).filter(Boolean).join(", "),
+            thumb: upgradeThumbUrl(s.thumb),
+            ms: getSongMs(s) || 0
+          }))
+          .filter(s => s.ms > 0)
+          .sort((a, b) => b.ms - a.ms)
+          .slice(0, 15);
+
+        return {
+          totalMs,
+          minutes: Math.round(totalMs / 60000),
+          artists,
+          songs,
+          inferredGenreKey: inferTopGenreKey(artists, songs),
+          ...extra
+        };
+      };
+
+      const availableYears = [...yearTotalsMs.keys()].sort((a, b) => b - a);
+      const years = {};
+      for (const yr of availableYears) {
+        const totalMs = yearTotalsMs.get(yr) || 0;
+        years[String(yr)] = buildView(
+          a => a.yearMs.get(yr) || 0,
+          s => s.yearMs.get(yr) || 0,
+          totalMs,
+          {
+            year: yr,
+            eventCount: yearEventCounts.get(yr) || 0,
+            orphanMin: Math.round((yearOrphanMs.get(yr) || 0) / 60000)
+          }
+        );
+      }
+
+      return {
+        sourceType: "sqlite",
+        availableYears,
+        years,
+        diagnostics: {
+          hasEvent,
+          eventRowCount,
+          orphanEventCount,
+          orphanEventMin: Math.round(orphanEventMs / 60000),
+          recoveredFromEventMin: Math.round(recoveredFromEventMs / 60000),
+          reconciledMin: Math.round(reconciledTotalMs / 60000),
+          eventAllMin: Math.round(eventAllTotalMs / 60000),
+          songOnlyMin: Math.round(songOnlyTotalMs / 60000),
+          playCountMin: Math.round(playCountTotalMs / 60000),
+          hasPlayCount: Boolean(playCountTable && playCountTotalMs > 0)
+        },
+        modes: {
+          reconciled: buildView(a => a.reconciledMs, s => s.reconciledMs, reconciledTotalMs),
+          event_all: buildView(a => a.eventAllMs, s => s.eventAllMs, eventAllTotalMs),
+          song_only: buildView(a => a.songMs, s => s.songMs, songOnlyTotalMs),
+          playcount: buildView(a => a.playCountMs, s => s.playCountMs, playCountTotalMs)
+        }
+      };
+    }
+
+    function parseJsonWrapped(json) {
+      const totalMs = Number(
+        json.total_play_time_reconciled_ms ||
+        json.total_play_time_event_ms ||
+        json.total_play_time_raw ||
+        0
+      );
+      const artists = (json.top_artists || []).map(a => ({
+        name: fixMojibake(a.name) || "N/D",
+        thumb: upgradeThumbUrl(a.thumbnailUrl || ""),
+        ms: Number(a.reconciled_play_time || a.total_play_time || 0)
+      }));
+      const songs = (json.top_songs || []).map(s => ({
+        title: fixMojibake(s.title) || "N/D",
+        albumName: fixMojibake(s.albumName || ""),
+        artist: fixMojibake(s.artists || ""),
+        thumb: upgradeThumbUrl(s.thumbnailUrl || ""),
+        ms: Number(s.reconciledPlayTime || s.totalPlayTime || 0)
+      }));
+
+      const view = {
+        totalMs,
+        minutes: Math.round(totalMs / 60000),
+        artists,
+        songs,
+        inferredGenreKey: inferTopGenreKey(artists, songs)
+      };
+
+      const songOnlyMin = Math.round(Number(json.total_play_time_raw || totalMs) / 60000);
+      const eventMin = json.total_play_time_event_ms ? Math.round(Number(json.total_play_time_event_ms) / 60000) : 0;
+      const recMin = Math.round(totalMs / 60000);
+
+      return {
+        sourceType: "json",
+        availableYears: [],
+        years: {},
+        diagnostics: {
+          hasEvent: Boolean(eventMin),
+          eventRowCount: 0,
+          orphanEventCount: json.orphan_events_count || 0,
+          orphanEventMin: json.orphan_events_minutes || 0,
+          recoveredFromEventMin: Math.max(0, recMin - songOnlyMin),
+          reconciledMin: recMin,
+          eventAllMin: eventMin,
+          songOnlyMin,
+          playCountMin: 0,
+          hasPlayCount: false
+        },
+        modes: {
+          reconciled: view,
+          event_all: view,
+          song_only: { ...view, minutes: songOnlyMin },
+          playcount: view
+        }
+      };
+    }
+
+    function getActiveSourceRecord() {
+      if (!parsedBundle) return null;
+      const yf = els.yearFilter.value;
+      if (yf !== "all" && parsedBundle.years && parsedBundle.years[yf]) {
+        return { kind: "year", year: yf, view: parsedBundle.years[yf] };
+      }
+      const mode = els.timeMode.value;
+      return { kind: "all", year: "all", view: parsedBundle.modes[mode] || parsedBundle.modes.reconciled };
+    }
+
+    function getSignatureTag() {
+      const manual = els.sigYearInput.value.trim();
+      if (manual) return manual.toUpperCase();
+      const yf = els.yearFilter.value;
+      if (yf && yf !== "all") return String(yf);
+      if (!parsedBundle) return String(new Date().getFullYear());
+      return "ALL";
+    }
+
+    function populateYearFilter() {
+      const sel = els.yearFilter;
+      sel.innerHTML = "";
+      const years = parsedBundle?.availableYears || [];
+
+      for (const yr of years) {
+        const yv = parsedBundle.years[String(yr)];
+        const opt = document.createElement("option");
+        opt.value = String(yr);
+        opt.textContent = `Solo ${yr} (1 ene – 31 dic · ${Number(yv.minutes || 0).toLocaleString("es-CO")} min)`;
+        sel.appendChild(opt);
+      }
+
+      const allOpt = document.createElement("option");
+      allOpt.value = "all";
+      const recMin = parsedBundle?.diagnostics?.reconciledMin;
+      allOpt.textContent = parsedBundle
+        ? `Todo el historial · ALL (${Number(recMin || 0).toLocaleString("es-CO")} min)`
+        : "Todo el historial (ALL)";
+      sel.appendChild(allOpt);
+
+      if (years.length > 0) {
+        sel.value = String(years[0]);
+        els.yearCountPill.textContent = years.length === 1 ? "1 año" : `${years.length} años`;
+      } else {
+        sel.value = "all";
+        els.yearCountPill.textContent = parsedBundle ? "Sin fechas" : "Auto";
+      }
+      syncTimeModeAvailability();
+    }
+
+    function syncTimeModeAvailability() {
+      const isSpecificYear = els.yearFilter.value !== "all";
+      els.timeMode.disabled = isSpecificYear;
+      els.timeModeHint.textContent = isSpecificYear ? "Solo tabla event" : "Activa";
+    }
+
+    function getActiveView() {
+      const lang = els.posterLang.value || "es";
+      const t = getActiveLangPack();
+      const sigTag = getSignatureTag();
+      if (!parsedBundle) {
+        return {
+          minutes: 0,
+          hasData: false,
+          artists: [],
+          songs: [],
+          topGenre: els.genreInput.value.trim() || t.defaultGenre,
+          sigTag
+        };
+      }
+      const rec = getActiveSourceRecord();
+      const view = rec.view;
+      const overrideVal = els.manualMinutes.value.trim();
+      const minutes = overrideVal !== "" && Number(overrideVal) >= 0
+        ? Math.round(Number(overrideVal))
+        : view.minutes;
+      const localizedInferred = getLocalizedGenre(view.inferredGenreKey, lang);
+      const topGenre = els.genreInput.value.trim() || localizedInferred || t.defaultGenre;
+
+      return {
+        minutes,
+        hasData: true,
+        artists: view.artists,
+        songs: view.songs,
+        topGenre,
+        sigTag
+      };
+    }
+
+    function updateDiagnosticsUI() {
+      if (!parsedBundle) return;
+      const d = parsedBundle.diagnostics;
+      const rec = getActiveSourceRecord();
+      const fmt = n => Number(n || 0).toLocaleString("es-CO") + " min";
+      const years = parsedBundle.availableYears || [];
+
+      if (rec && rec.kind === "year") {
+        $("diagActiveLabel").textContent = `Solo ${rec.year}`;
+        $("diagReconciled").textContent = fmt(rec.view.minutes);
+        $("diagDiff").textContent = `${(rec.view.eventCount || 0).toLocaleString("es-CO")} eventos en ${rec.year}`;
+      } else {
+        $("diagActiveLabel").textContent = "Reconciliado (ALL)";
+        $("diagReconciled").textContent = fmt(d.reconciledMin);
+        $("diagDiff").textContent =
+          d.recoveredFromEventMin > 0
+            ? `+${d.recoveredFromEventMin.toLocaleString("es-CO")} min recuperados`
+            : "Sin diferencia vs song";
+      }
+
+      $("diagEvent").textContent = d.hasEvent ? fmt(d.eventAllMin) : "N/D";
+      $("diagYears").textContent = years.length ? `Años: ${years.join(", ")}` : "Sin años detectados";
+
+      $("diagSong").textContent = fmt(d.songOnlyMin);
+      $("diagOrphans").textContent =
+        d.orphanEventMin > 0
+          ? `Huérfanos: +${d.orphanEventMin.toLocaleString("es-CO")} min`
+          : `Eventos: ${d.eventRowCount.toLocaleString("es-CO")}`;
+
+      const noteEl = $("diagNote");
+      if (parsedBundle.sourceType === "json") {
+        noteEl.innerHTML = "Cargado desde <code>JSON</code>. Para separar años exactos desde la tabla <code>event</code>, sube directamente tu archivo <code>.backup</code> o <code>song.db</code>.";
+      } else if (rec && rec.kind === "year") {
+        const orphanTxt = rec.view.orphanMin > 0 ? ` (incluye <strong>${rec.view.orphanMin.toLocaleString("es-CO")} min</strong> huérfanos de ese año)` : "";
+        noteEl.innerHTML = `Filtrado estricto del <strong>1 ene al 31 dic de ${rec.year}</strong> usando fechas de la tabla <code>event</code>${orphanTxt}. La tabla <code>song</code> (${fmt(d.songOnlyMin)}) no guarda fechas; cambia <strong>Año / Periodo</strong> a <strong>Todo el historial</strong> para ver el reconciliado total (${fmt(d.reconciledMin)}).`;
+      } else if (d.recoveredFromEventMin > 0) {
+        noteEl.innerHTML = `Modo histórico: detectados <strong>+${d.recoveredFromEventMin.toLocaleString("es-CO")} min</strong> extra en <code>event</code> que no estaban sumados en <code>song.totalPlayTime</code> (incluyendo <strong>${d.orphanEventMin.toLocaleString("es-CO")} min</strong> huérfanos).`;
+      } else if (d.eventAllMin > 0 && d.songOnlyMin > d.eventAllMin) {
+        noteEl.innerHTML = `Modo histórico: <code>song.totalPlayTime</code> (${fmt(d.songOnlyMin)}) supera a <code>event</code> (${fmt(d.eventAllMin)}); el modo <strong>Reconciliado</strong> toma el máximo real por canción sin duplicar.`;
+      } else {
+        noteEl.innerHTML = `Modo histórico: tablas <code>song</code> y <code>event</code> sincronizadas (${fmt(d.reconciledMin)}).` + (d.hasPlayCount ? ` También se detectó <code>playCount</code>: ${fmt(d.playCountMin)}.` : "");
+      }
+    }
+
+    // ---------- PROCEDURAL GRUNGE GRAPHICS & DYNAMIC POSTER RENDERER ----------
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function wrapLines(context, text, maxWidth, maxLines = 2) {
+      const clean = String(text || "—").trim();
+      if (!clean) return ["—"];
+      const words = clean.split(/\s+/);
+      const lines = [];
+      let current = "";
+      let overflow = false;
+
+      for (let i = 0; i < words.length; i++) {
+        const word = words[i];
+        const test = current ? `${current} ${word}` : word;
+        if (context.measureText(test).width <= maxWidth) {
+          current = test;
+        } else {
+          if (!current) {
+            let chunk = word;
+            while (chunk.length > 1 && context.measureText(chunk + "…").width > maxWidth) {
+              chunk = chunk.slice(0, -1);
+            }
+            if (lines.length === maxLines - 1) {
+              lines.push(chunk + "…");
+              return lines;
+            }
+            lines.push(chunk);
+            current = "";
+          } else if (lines.length === maxLines - 1) {
+            overflow = true;
+            break;
+          } else {
+            lines.push(current);
+            current = word;
+          }
+        }
+      }
+      if (current && lines.length < maxLines) lines.push(current);
+
+      if (overflow && lines.length) {
+        let last = lines[lines.length - 1];
+        while (last.length > 1 && context.measureText(last + "…").width > maxWidth) {
+          last = last.slice(0, -1);
+        }
+        lines[lines.length - 1] = last.replace(/[.,;:\-\s]+$/, "") + "…";
+      }
+      return lines.length ? lines : ["—"];
+    }
+
+    function drawCrosshair(c, x, y, size, color) {
+      c.save();
+      c.strokeStyle = color;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(x - size, y);
+      c.lineTo(x + size, y);
+      c.moveTo(x, y - size);
+      c.lineTo(x, y + size);
+      c.stroke();
+      c.restore();
+    }
+
+    function drawHalftoneCorner(c, cx, cy, radius, color) {
+      c.save();
+      c.fillStyle = color;
+      const step = 14;
+      for (let y = -radius; y <= radius; y += step) {
+        for (let x = -radius; x <= radius; x += step) {
+          const dist = Math.hypot(x, y);
+          if (dist > radius) continue;
+          const r = (1 - dist / radius) * 3.6;
+          if (r > 0.6) {
+            c.beginPath();
+            c.arc(cx + x, cy + y, r, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      }
+      c.restore();
+    }
+
+    function drawDistressedRule(c, x1, y, x2, color, lineWidth = 2, seed = 42) {
+      const rand = mulberry32(seed);
+      c.save();
+      c.strokeStyle = color;
+      c.lineWidth = lineWidth;
+      c.beginPath();
+      c.moveTo(x1, y);
+      const segs = 28;
+      for (let i = 1; i <= segs; i++) {
+        c.lineTo(x1 + ((x2 - x1) * i) / segs, y + (rand() - 0.5) * 1.4);
+      }
+      c.stroke();
+      c.restore();
+    }
+
+    function drawCoverArtwork(c, x, y, w, h, img, pal, opts) {
+      const { coverStyle, topArtistName, showBadge, shadowOffset, fonts, langPack } = opts;
+
+      // Brutalist offset shadow block
+      if (shadowOffset > 0) {
+        c.save();
+        c.fillStyle = pal.accent;
+        c.globalAlpha = pal.isLight ? 0.85 : 0.80;
+        c.fillRect(x + shadowOffset, y + shadowOffset, w, h);
+        c.restore();
+      }
+
+      c.save();
+      c.fillStyle = pal.bg2;
+      c.fillRect(x, y, w, h);
+
+      if (img) {
+        const off = document.createElement("canvas");
+        off.width = w;
+        off.height = h;
+        const octx = off.getContext("2d");
+
+        const iw = img.naturalWidth || img.width || 1;
+        const ih = img.naturalHeight || img.height || 1;
+        const scale = Math.max(w / iw, h / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        octx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+
+        if (coverStyle === "bw" || coverStyle === "duotone") {
+          try {
+            const imgData = octx.getImageData(0, 0, w, h);
+            const px = imgData.data;
+            const [dr, dg, db] = pal.duoDark;
+            const [lr, lg, lb] = pal.duoLight;
+            const [mr, mg, mb] = pal.duoMid;
+
+            for (let i = 0; i < px.length; i += 4) {
+              let lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+              lum = Math.max(0, Math.min(1, (lum - 0.5) * 1.38 + 0.5));
+              if (coverStyle === "bw") {
+                const v = Math.round(lum * 255);
+                px[i] = v; px[i + 1] = v; px[i + 2] = v;
+              } else {
+                if (lum < 0.55) {
+                  const t = lum / 0.55;
+                  px[i] = Math.round(dr + (mr - dr) * t);
+                  px[i + 1] = Math.round(dg + (mg - dg) * t);
+                  px[i + 2] = Math.round(db + (mb - db) * t);
+                } else {
+                  const t = (lum - 0.55) / 0.45;
+                  px[i] = Math.round(mr + (lr - mr) * t);
+                  px[i + 1] = Math.round(mg + (lg - mg) * t);
+                  px[i + 2] = Math.round(mb + (lb - mb) * t);
+                }
+              }
+            }
+            octx.putImageData(imgData, 0, 0);
+          } catch (_) {}
+        } else {
+          const grad = octx.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, "rgba(0,0,0,0.06)");
+          grad.addColorStop(0.65, "rgba(0,0,0,0.02)");
+          grad.addColorStop(1, showBadge ? "rgba(0,0,0,0.48)" : "rgba(0,0,0,0.18)");
+          octx.fillStyle = grad;
+          octx.fillRect(0, 0, w, h);
+        }
+
+        c.drawImage(off, x, y, w, h);
+      } else {
+        const grad = c.createLinearGradient(x, y, x + w, y + h);
+        grad.addColorStop(0, pal.bg2);
+        grad.addColorStop(1, pal.bg);
+        c.fillStyle = grad;
+        c.fillRect(x, y, w, h);
+
+        c.strokeStyle = pal.line;
+        c.lineWidth = 2;
+        const maxR = Math.min(w, h) * 0.38;
+        for (let r = 56; r <= maxR; r += 34) {
+          c.beginPath();
+          c.arc(x + w / 2, y + h / 2, r, 0, Math.PI * 2);
+          c.stroke();
+        }
+        c.fillStyle = pal.muted;
+        let phSize = Math.round(Math.max(15, w * 0.034));
+        const phFontFam = langPack.rtl ? "'Cairo', sans-serif" : fonts.mono;
+        c.font = `700 ${phSize}px ${phFontFam}`;
+        while (phSize > 13 && c.measureText(langPack.uploadPlaceholder).width > w - 48) {
+          phSize -= 1;
+          c.font = `700 ${phSize}px ${phFontFam}`;
+        }
+        c.direction = langPack.rtl ? "rtl" : "ltr";
+        c.textAlign = "center";
+        c.fillText(langPack.uploadPlaceholder, x + w / 2, y + h / 2 + 6);
+        c.textAlign = "left";
+        c.direction = "ltr";
+      }
+
+      c.strokeStyle = pal.ink;
+      c.lineWidth = 3;
+      c.strokeRect(x, y, w, h);
+
+      if (showBadge && topArtistName) {
+        const legGrad = c.createLinearGradient(0, y + h - 140, 0, y + h);
+        legGrad.addColorStop(0, "rgba(10,10,12,0)");
+        legGrad.addColorStop(1, "rgba(10,10,12,0.72)");
+        c.fillStyle = legGrad;
+        c.fillRect(x + 2, y + h - 140, w - 4, 138);
+
+        const badgeFont = Math.round(Math.max(15, Math.min(22, w * 0.035)));
+        const badgeText = `${langPack.badgePrefix} // ${topArtistName.toUpperCase()}`;
+        c.font = `700 ${badgeFont}px ${fonts.mono}`;
+        const maxBadgeW = w - 48;
+        let label = badgeText;
+        while (label.length > 6 && c.measureText(label).width > maxBadgeW - 26) {
+          label = label.slice(0, -1);
+        }
+        if (label !== badgeText) label += "…";
+        const bw = c.measureText(label).width + 26;
+        const bh = Math.round(badgeFont * 2);
+        const bx = x + 18;
+        const by = y + h - bh - 18;
+
+        c.fillStyle = "#101013";
+        c.fillRect(bx, by, bw, bh);
+        c.fillStyle = pal.accent;
+        c.fillRect(bx, by, 6, bh);
+
+        c.fillStyle = "#f2ece1";
+        c.textBaseline = "middle";
+        c.fillText(label, bx + 15, by + bh / 2 + 1);
+        c.textBaseline = "alphabetic";
+      }
+
+      c.restore();
+
+
+    }
+
+    function applyFilmGrainAndScratches(c, W, H, intensityPct, isLight) {
+      if (intensityPct <= 0) return;
+      const strength = intensityPct / 100;
+
+      const tile = document.createElement("canvas");
+      tile.width = 270;
+      tile.height = 270;
+      const tctx = tile.getContext("2d");
+      const imgData = tctx.createImageData(270, 270);
+      const data = imgData.data;
+      const rand = mulberry32(2026);
+      const alphaMax = Math.round((isLight ? 36 : 44) * strength);
+
+      for (let i = 0; i < data.length; i += 4) {
+        const v = rand() > 0.5 ? 255 : 0;
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+        data[i + 3] = Math.round(rand() * alphaMax);
+      }
+      tctx.putImageData(imgData, 0, 0);
+
+      const pat = c.createPattern(tile, "repeat");
+      c.save();
+      c.fillStyle = pat;
+      c.fillRect(0, 0, W, H);
+
+      const dustRand = mulberry32(909);
+      const scratchCount = Math.round(5 * strength);
+      c.strokeStyle = isLight ? `rgba(20,20,22,${0.06 * strength})` : `rgba(240,235,225,${0.065 * strength})`;
+      c.lineWidth = 1;
+      for (let i = 0; i < scratchCount; i++) {
+        const sx = dustRand() * W;
+        const sy = dustRand() * H;
+        const len = 80 + dustRand() * 280;
+        c.beginPath();
+        c.moveTo(sx, sy);
+        c.lineTo(sx + (dustRand() - 0.5) * 4, sy + len);
+        c.stroke();
+      }
+
+      const speckCount = Math.round(45 * strength);
+      c.fillStyle = isLight ? `rgba(20,20,22,${0.12 * strength})` : `rgba(245,240,230,${0.14 * strength})`;
+      for (let i = 0; i < speckCount; i++) {
+        const dx = dustRand() * W;
+        const dy = dustRand() * H;
+        c.beginPath();
+        c.arc(dx, dy, 0.7 + dustRand() * 1.9, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    function renderPoster() {
+      syncControlLabels();
+
+      const W = 1080;
+      const H = 1920;
+      const M = Number(els.outerMarginRange.value);
+      const GAP = Number(els.colGapRange.value);
+      const CW = W - M * 2;
+      const COL_W = (CW - GAP) / 2;
+      const X1 = M;
+      const X2 = M + COL_W + GAP;
+      const MID_X = W / 2;
+
+      const pal = buildActivePalette();
+      const fonts = FONT_PRESETS[els.fontPreset.value] || FONT_PRESETS.grunge;
+      const t = getActiveLangPack();
+      const labelFontFam = t.rtl ? "'Cairo', sans-serif" : fonts.mono;
+      const displayFontFam = t.rtl ? "'Cairo', 'Syne', sans-serif" : fonts.display;
+      const view = getActiveView();
+
+      const drawSectionLabel = (x, topY, label, maxW, baseSize, barH) => {
+        ctx.save();
+        ctx.fillStyle = pal.accent;
+        ctx.fillRect(x, topY, 10, barH);
+        let fSize = baseSize;
+        ctx.font = `${labelWeight} ${fSize}px ${labelFontFam}`;
+        while (fSize > 12 && ctx.measureText(label).width > maxW - 22) {
+          fSize -= 1;
+          ctx.font = `${labelWeight} ${fSize}px ${labelFontFam}`;
+        }
+        ctx.fillStyle = pal.muted;
+        ctx.direction = t.rtl ? "rtl" : "ltr";
+        ctx.textAlign = "left";
+        ctx.fillText(label, x + 20, topY + barH - 3);
+        ctx.restore();
+      };
+
+      const grainPct = Number(els.grainRange.value);
+      const shadowOffset = Number(els.shadowOffsetRange.value);
+      const showLines = els.showLinesToggle.checked;
+      const showHalftone = els.showHalftoneToggle.checked;
+      const showBadge = els.showBadgeToggle.checked;
+      const showMeta = els.showMetaToggle.checked;
+
+      const listWeight = els.listWeight.value;
+      const statWeight = els.statWeight.value;
+      const labelWeight = els.labelWeight.value;
+      const listFontSize = Number(els.listFontSize.value);
+      const labelFontSize = Number(els.labelFontSize.value);
+      const minScale = Number(els.minFontScale.value) / 100;
+      const genreScale = Number(els.genreFontScale.value) / 100;
+      const sigFontSize = Number(els.sigFontSize.value);
+
+      const coverSize = Math.min(Number(els.coverSizeRange.value), CW);
+      const coverY = Number(els.coverTopRange.value);
+      const coverGap = Number(els.coverGapRange.value);
+      const footerPad = Number(els.footerPadRange.value);
+
+      // 1. Base background
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Ambient color washes derived from active accent
+      const g1 = ctx.createRadialGradient(180, 240, 20, 180, 240, 620);
+      g1.addColorStop(0, rgba(pal.accent, pal.isLight ? 0.08 : 0.11));
+      g1.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, W, H);
+
+      const g2 = ctx.createRadialGradient(W - 140, H - 220, 20, W - 140, H - 220, 560);
+      g2.addColorStop(0, rgba(pal.ink, 0.05));
+      g2.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, W, H);
+
+      if (showHalftone) {
+        drawHalftoneCorner(ctx, W - 40, 90, 210, rgba(pal.ink, 0.06));
+        drawHalftoneCorner(ctx, 50, H - 110, 200, rgba(pal.accent, 0.085));
+      }
+
+      // 2. Top micro-editorial registration strip
+      if (showMeta) {
+        ctx.save();
+        ctx.fillStyle = pal.muted;
+        ctx.font = `${labelWeight} ${Math.max(13, Math.round(labelFontSize * 0.82))}px ${labelFontFam}`;
+        ctx.direction = t.rtl ? "rtl" : "ltr";
+        ctx.textAlign = "left";
+        ctx.fillText(t.headerLeft, M, Math.max(44, Math.min(64, coverY - 34)));
+        ctx.textAlign = "right";
+        ctx.fillText(t.headerRight, W - M, Math.max(44, Math.min(64, coverY - 34)));
+        ctx.restore();
+        drawCrosshair(ctx, 42, 42, 8, pal.lineStrong);
+        drawCrosshair(ctx, W - 42, 42, 8, pal.lineStrong);
+      }
+
+      // 3. TOP ARTIST HERO COVER (1:1 SQUARE)
+      const coverX = Math.round((W - coverSize) / 2);
+      const activeCover = manualCoverImg || dbCoverImg;
+      const topArtistName = view.artists[0]?.name || "";
+      drawCoverArtwork(ctx, coverX, coverY, coverSize, coverSize, activeCover, pal, {
+        coverStyle: els.coverStyleSelect.value,
+        topArtistName,
+        showBadge,
+        shadowOffset,
+        fonts,
+        langPack: t
+      });
+
+      // 4. DYNAMIC VERTICAL GEOMETRY FOR CONTENT BELOW COVER
+      const footerH = Math.max(76, sigFontSize + 52);
+      const footerY = H - footerPad - footerH;
+      const listTopRuleY = Math.min(coverY + coverSize + coverGap, footerY - 520);
+      const contentH = footerY - listTopRuleY;
+      const statsBlockH = Math.max(250, Math.min(365, Math.round(contentH * 0.355)));
+      const statsRuleY = footerY - statsBlockH;
+
+      if (showLines) {
+        drawDistressedRule(ctx, M, listTopRuleY, W - M, pal.lineStrong, 2.5, 303);
+
+        ctx.save();
+        ctx.strokeStyle = pal.line;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(MID_X, listTopRuleY + 14);
+        ctx.lineTo(MID_X, footerY - 14);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Column headers
+      const colBarH = Math.max(16, Math.round(labelFontSize * 1.05));
+      drawSectionLabel(X1, listTopRuleY + 30, t.topArtists, COL_W, labelFontSize, colBarH);
+      drawSectionLabel(X2, listTopRuleY + 30, t.topSongs, COL_W, labelFontSize, colBarH);
+
+      // Top 5 lists
+      const artists5 = Array.from({ length: 5 }, (_, i) => view.artists[i]?.name || "—");
+      const songs5 = Array.from({ length: 5 }, (_, i) => view.songs[i]?.title || "—");
+
+      const listHeaderBottom = listTopRuleY + 30 + Math.max(16, Math.round(labelFontSize * 1.05)) + 26;
+      const listAreaH = Math.max(240, statsRuleY - listHeaderBottom - 16);
+      const rowH = listAreaH / 5;
+
+      const drawRankedList = (x, items) => {
+        const numSize = Math.max(16, Math.round(listFontSize * 0.84));
+        const numColW = Math.round(numSize * 1.95);
+
+        items.forEach((name, idx) => {
+          const rowCenterY = listHeaderBottom + idx * rowH + rowH * 0.44;
+          const isTop = idx === 0;
+          const itemSize = isTop ? Math.round(listFontSize * 1.1) : listFontSize;
+          const itemWeight = isTop ? Math.min(900, Number(listWeight) + 100) : Number(listWeight);
+
+          ctx.fillStyle = isTop ? pal.accent : pal.muted;
+          ctx.font = `${labelWeight} ${numSize}px ${fonts.mono}`;
+          ctx.fillText(`0${idx + 1}`, x, rowCenterY + Math.round(numSize * 0.28));
+
+          ctx.fillStyle = pal.ink;
+          ctx.font = `${itemWeight} ${itemSize}px ${fonts.body}`;
+          const textX = x + numColW;
+          const maxW = Math.max(90, COL_W - numColW - 2);
+          const lines = wrapLines(ctx, name, maxW, 2);
+          const lineGap = Math.round(itemSize * 1.18);
+
+          if (lines.length === 1) {
+            ctx.fillText(lines[0], textX, rowCenterY + Math.round(itemSize * 0.28));
+          } else {
+            ctx.fillText(lines[0], textX, rowCenterY - Math.round(lineGap * 0.14));
+            ctx.fillText(lines[1], textX, rowCenterY + Math.round(lineGap * 0.86));
+          }
+
+          if (showLines && idx < 4) {
+            const sepY = listHeaderBottom + (idx + 1) * rowH - 2;
+            ctx.save();
+            ctx.strokeStyle = pal.line;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 6]);
+            ctx.beginPath();
+            ctx.moveTo(x, sepY);
+            ctx.lineTo(x + COL_W, sepY);
+            ctx.stroke();
+            ctx.restore();
+          }
+        });
+      };
+
+      drawRankedList(X1, artists5);
+      drawRankedList(X2, songs5);
+
+      // 5. BOTTOM STATS ROW: MINUTES LISTENED (Left) | TOP GENRE (Right)
+      if (showLines) {
+        drawDistressedRule(ctx, M, statsRuleY, W - M, pal.lineStrong, 2.5, 404);
+        drawCrosshair(ctx, MID_X, statsRuleY, 10, pal.accent);
+      }
+
+      const statBarH = Math.max(15, Math.round(labelFontSize * 1.02));
+      const statHeadY = statsRuleY + 32;
+
+      // Left column: Minutos escuchados
+      drawSectionLabel(X1, statHeadY, t.minutesListened, COL_W, Math.max(13, labelFontSize - 1), statBarH);
+
+      const minStr = view.hasData ? Number(view.minutes || 0).toLocaleString(t.locale) : "0";
+      let minFontSize = Math.round(108 * minScale);
+      const maxMinH = Math.round(statsBlockH * 0.44);
+      minFontSize = Math.min(minFontSize, maxMinH);
+      ctx.font = `${statWeight} ${minFontSize}px ${fonts.display}`;
+      while (minFontSize > 42 && ctx.measureText(minStr).width > COL_W - 6) {
+        minFontSize -= 4;
+        ctx.font = `${statWeight} ${minFontSize}px ${fonts.display}`;
+      }
+      const minBaselineY = statHeadY + statBarH + Math.round(minFontSize * 1.16) + 14;
+      ctx.fillStyle = pal.ink;
+      ctx.fillText(minStr, X1, minBaselineY);
+
+      const minW = Math.min(ctx.measureText(minStr).width, COL_W);
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(X1, minBaselineY + 18, Math.max(84, minW * 0.45), 6);
+
+      const hrs = Math.round((view.minutes || 0) / 60);
+      const subStatText = view.hasData ? t.hoursText(hrs.toLocaleString(t.locale)) : t.waitingFile;
+      ctx.save();
+      let subSize = Math.max(13, Math.round(labelFontSize * 0.85));
+      ctx.font = `${labelWeight} ${subSize}px ${labelFontFam}`;
+      while (subSize > 11 && ctx.measureText(subStatText).width > COL_W - 4) {
+        subSize -= 1;
+        ctx.font = `${labelWeight} ${subSize}px ${labelFontFam}`;
+      }
+      ctx.fillStyle = pal.muted;
+      ctx.direction = t.rtl ? "rtl" : "ltr";
+      ctx.textAlign = "left";
+      ctx.fillText(subStatText, X1, Math.min(footerY - 22, minBaselineY + 58));
+      ctx.restore();
+
+      // Right column: Top Genre
+      drawSectionLabel(X2, statHeadY, t.topGenre, COL_W, Math.max(13, labelFontSize - 1), statBarH);
+
+      const genreRaw = String(view.topGenre || t.defaultGenre);
+      const genreText = t.rtl ? genreRaw : genreRaw.toUpperCase();
+      let gSize = Math.round(58 * genreScale);
+      ctx.save();
+      ctx.font = `${statWeight} ${gSize}px ${displayFontFam}`;
+      let gLines = wrapLines(ctx, genreText, COL_W - 6, 3);
+      while (gSize > 28 && (gLines.length > 2 || gLines.some(l => ctx.measureText(l).width > COL_W - 6))) {
+        gSize -= 3;
+        ctx.font = `${statWeight} ${gSize}px ${displayFontFam}`;
+        gLines = wrapLines(ctx, genreText, COL_W - 6, 3);
+      }
+
+      ctx.fillStyle = pal.ink;
+      ctx.direction = t.rtl ? "rtl" : "ltr";
+      ctx.textAlign = "left";
+      const gLead = Math.round(gSize * 1.12);
+      const gStartY = gLines.length === 1
+        ? statHeadY + statBarH + Math.round(gSize * 1.45) + 18
+        : statHeadY + statBarH + Math.round(gSize * 1.15) + 14;
+      gLines.forEach((line, i) => ctx.fillText(line, X2, gStartY + i * gLead));
+      ctx.restore();
+
+      const lastGenreY = gStartY + (gLines.length - 1) * gLead;
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(X2, Math.min(footerY - 24, lastGenreY + 20), 104, 6);
+
+      // 6. BOTTOM FOOTER + "ARCHIVETUNE/2026" IN BOTTOM-RIGHT CORNER
+      if (showLines) {
+        drawDistressedRule(ctx, M, footerY, W - M, pal.line, 2, 505);
+      }
+
+      const sigY = H - footerPad;
+
+      if (showMeta) {
+        const bcRand = mulberry32(777);
+        let bx = M;
+        ctx.fillStyle = pal.muted;
+        ctx.globalAlpha = 0.5;
+        while (bx < M + 144) {
+          const bw = bcRand() > 0.65 ? 5 : 2;
+          ctx.fillRect(bx, sigY - 30, bw, 30);
+          bx += bw + (bcRand() > 0.5 ? 4 : 7);
+        }
+        ctx.globalAlpha = 1;
+
+        drawCrosshair(ctx, 42, H - 42, 8, pal.lineStrong);
+        drawCrosshair(ctx, W - 42, H - 42, 8, pal.lineStrong);
+      }
+
+      ctx.font = `${labelWeight} ${sigFontSize}px ${fonts.mono}`;
+      const sigPart1 = "ARCHIVETUNE";
+      const sigSlash = "/";
+      const sigPart2 = view.sigTag || "ALL";
+      if (els.brandYearTag) els.brandYearTag.textContent = sigPart2;
+      const w2 = ctx.measureText(sigPart2).width;
+      const wSlash = ctx.measureText(sigSlash).width;
+      const w1 = ctx.measureText(sigPart1).width;
+      const rightEdge = W - M;
+
+      ctx.fillStyle = pal.ink;
+      ctx.fillText(sigPart1, rightEdge - w2 - wSlash - w1, sigY);
+      ctx.fillStyle = pal.accent;
+      ctx.fillText(sigSlash, rightEdge - w2 - wSlash, sigY);
+      ctx.fillStyle = pal.ink;
+      ctx.fillText(sigPart2, rightEdge - w2, sigY);
+
+      // 7. Procedural film grain & analog grunge overlay
+      applyFilmGrainAndScratches(ctx, W, H, grainPct, pal.isLight);
+    }
+
+    function applyDefaults() {
+      els.posterLang.value = DEFAULTS.posterLang;
+      if (parsedBundle && !genreManuallyEdited) {
+        const rec = getActiveSourceRecord();
+        if (rec?.view) els.genreInput.value = getLocalizedGenre(rec.view.inferredGenreKey, DEFAULTS.posterLang);
+      }
+      els.paletteSelect.value = DEFAULTS.palette;
+      els.coverStyleSelect.value = DEFAULTS.coverStyle;
+      els.colorBg.value = DEFAULTS.colorBg;
+      els.colorInk.value = DEFAULTS.colorInk;
+      els.colorMuted.value = DEFAULTS.colorMuted;
+      els.colorAccent.value = DEFAULTS.colorAccent;
+      els.grainRange.value = DEFAULTS.grain;
+      els.shadowOffsetRange.value = DEFAULTS.shadowOffset;
+      els.showLinesToggle.checked = DEFAULTS.showLines;
+      els.showHalftoneToggle.checked = DEFAULTS.showHalftone;
+      els.showBadgeToggle.checked = DEFAULTS.showBadge;
+      els.showMetaToggle.checked = DEFAULTS.showMeta;
+      els.fontPreset.value = DEFAULTS.fontPreset;
+      els.listWeight.value = DEFAULTS.listWeight;
+      els.statWeight.value = DEFAULTS.statWeight;
+      els.labelWeight.value = DEFAULTS.labelWeight;
+      els.listFontSize.value = DEFAULTS.listFontSize;
+      els.labelFontSize.value = DEFAULTS.labelFontSize;
+      els.minFontScale.value = DEFAULTS.minFontScale;
+      els.genreFontScale.value = DEFAULTS.genreFontScale;
+      els.sigFontSize.value = DEFAULTS.sigFontSize;
+      els.coverSizeRange.value = DEFAULTS.coverSize;
+      els.coverTopRange.value = DEFAULTS.coverTop;
+      els.coverGapRange.value = DEFAULTS.coverGap;
+      els.outerMarginRange.value = DEFAULTS.outerMargin;
+      els.colGapRange.value = DEFAULTS.colGap;
+      els.footerPadRange.value = DEFAULTS.footerPad;
+      renderPoster();
+    }
+
+    async function loadTopArtistCover(embeddedCovers = []) {
+      dbCoverImg = null;
+      const view = getActiveView();
+      const thumbUrl = view.artists[0]?.thumb || view.songs[0]?.thumb || "";
+      if (thumbUrl) {
+        const img = await loadImageSafe(thumbUrl);
+        if (img) {
+          dbCoverImg = img;
+          return;
+        }
+      }
+      if (embeddedCovers.length) dbCoverImg = embeddedCovers[0].img;
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      try {
+        setStatus(`Leyendo ${file.name}…`);
+        const extracted = await extractDbAndCovers(file);
+
+        if (extracted.kind === "json") {
+          parsedBundle = parseJsonWrapped(extracted.json);
+        } else {
+          if (!SQL) {
+            SQL = await initSqlJs({
+              locateFile: x => `https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/${x}`
+            });
+          }
+          const db = new SQL.Database(extracted.dbBytes);
+          parsedBundle = parseSqliteDatabase(db);
+          db.close();
+        }
+
+        if (parsedBundle.sourceType === "sqlite") {
+          const pcOpt = els.timeMode.querySelector('option[value="playcount"]');
+          if (pcOpt) pcOpt.disabled = !parsedBundle.diagnostics.hasPlayCount;
+        }
+
+        populateYearFilter();
+        genreManuallyEdited = false;
+        const rec = getActiveSourceRecord();
+        const active = getActiveView();
+        els.genreInput.value = rec?.view
+          ? getLocalizedGenre(rec.view.inferredGenreKey, els.posterLang.value)
+          : active.topGenre;
+        updateDiagnosticsUI();
+
+        setStatus(`Cargando carátula HD de ${active.artists[0]?.name || "Artista #1"}…`);
+        await loadTopArtistCover(extracted.embeddedCovers);
+
+        const covMsg = (manualCoverImg || dbCoverImg)
+          ? "Carátula HD cargada."
+          : "Carátula bloqueada por CORS (puedes subirla manualmente).";
+        const yrsInfo = parsedBundle.availableYears.length
+          ? `Años detectados: ${parsedBundle.availableYears.join(", ")}.`
+          : "Sin filtro por año.";
+
+        setStatus(
+          `Listo (${file.name}) [${active.sigTag}]: ${active.minutes.toLocaleString("es-CO")} min · Top: ${active.artists[0]?.name || "N/D"}. ${yrsInfo} ${covMsg}`,
+          "ok"
+        );
+        renderPoster();
+      } catch (err) {
+        console.error(err);
+        setStatus(`Error al leer ${file.name}: ${err.message || err}`, "warn");
+        renderPoster();
+      }
+    }
+
+    // File & drag-drop bindings
+    const dropzone = $("dropzone");
+    const backupInput = $("backupInput");
+    backupInput.addEventListener("change", e => handleFile(e.target.files?.[0]));
+    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("drag"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("drag");
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleFile(file);
+    });
+
+    async function refreshActiveDataView() {
+      syncTimeModeAvailability();
+      if (parsedBundle) {
+        const rec = getActiveSourceRecord();
+        if (rec?.view) {
+          if (!genreManuallyEdited) {
+            els.genreInput.value = getLocalizedGenre(rec.view.inferredGenreKey, els.posterLang.value);
+          }
+          updateDiagnosticsUI();
+          await loadTopArtistCover();
+        }
+      }
+      renderPoster();
+    }
+
+    els.yearFilter.addEventListener("change", refreshActiveDataView);
+    els.timeMode.addEventListener("change", refreshActiveDataView);
+
+    els.posterLang.addEventListener("change", () => {
+      if (parsedBundle && !genreManuallyEdited) {
+        const rec = getActiveSourceRecord();
+        if (rec?.view) {
+          els.genreInput.value = getLocalizedGenre(rec.view.inferredGenreKey, els.posterLang.value);
+        }
+      }
+      renderPoster();
+    });
+
+    els.genreInput.addEventListener("input", () => {
+      genreManuallyEdited = els.genreInput.value.trim().length > 0;
+    });
+
+    // Palette preset syncs the 4 color pickers
+    els.paletteSelect.addEventListener("change", () => {
+      const preset = PALETTE_PRESETS[els.paletteSelect.value];
+      if (preset) {
+        els.colorBg.value = preset.bg;
+        els.colorInk.value = preset.ink;
+        els.colorMuted.value = preset.muted;
+        els.colorAccent.value = preset.accent;
+      }
+      renderPoster();
+    });
+
+    // Tweaking any color picker switches dropdown to "custom"
+    [els.colorBg, els.colorInk, els.colorMuted, els.colorAccent].forEach(inp => {
+      inp.addEventListener("input", () => {
+        els.paletteSelect.value = "custom";
+        renderPoster();
+      });
+    });
+
+    // Live-updating controls
+    const liveControls = [
+      els.manualMinutes, els.sigYearInput, els.genreInput, els.coverStyleSelect,
+      els.grainRange, els.shadowOffsetRange,
+      els.showLinesToggle, els.showHalftoneToggle, els.showBadgeToggle, els.showMetaToggle,
+      els.fontPreset, els.listWeight, els.statWeight, els.labelWeight,
+      els.listFontSize, els.labelFontSize, els.minFontScale, els.genreFontScale, els.sigFontSize,
+      els.coverSizeRange, els.coverTopRange, els.coverGapRange,
+      els.outerMarginRange, els.colGapRange, els.footerPadRange
+    ];
+    liveControls.forEach(el => {
+      const evt = (el.type === "range" || el.type === "text" || el.type === "number") ? "input" : "change";
+      el.addEventListener(evt, renderPoster);
+    });
+
+    $("coverInput").addEventListener("change", e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        manualCoverImg = img;
+        setStatus(`Carátula manual cargada (${f.name}).`, "ok");
+        renderPoster();
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        setStatus("No se pudo cargar la imagen seleccionada.", "warn");
+      };
+      img.src = url;
+    });
+
+    $("clearCoverBtn").addEventListener("click", () => {
+      manualCoverImg = null;
+      renderPoster();
+    });
+
+    $("resetStyleBtn").addEventListener("click", applyDefaults);
+
+    $("downloadBtn").addEventListener("click", () => {
+      try {
+        const a = document.createElement("a");
+        const slug = getSignatureTag().toLowerCase().replace(/[^a-z0-9_-]+/g, "") || "wrapped";
+        a.download = `archivetune-wrapped-${slug}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+      } catch (err) {
+        setStatus("El navegador bloqueó exportar la imagen remota por CORS. Sube la carátula manualmente y vuelve a descargar.", "warn");
+      }
+    });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => renderPoster());
+    }
+    renderPoster();
+  </script>
+</body>
+</html>
